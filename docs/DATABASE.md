@@ -2,8 +2,6 @@
 
 Описание базы PostgreSQL с поездками такси Чикаго: таблицы и поля, связи, ограничения, индексы, представления, функции, загрузка данных и обслуживание.
 
-Версия Word: [DATABASE.docx](DATABASE.docx). Обе версии собираются из этого файла командой `python docs/make_docs.py`.
-
 ## 1. Общие сведения
 
 <!-- Таблица: Общие сведения о базе данных -->
@@ -31,6 +29,8 @@
 ## 2. Схема данных
 
 <!-- Рисунок: Схема данных -->
+[ER-диаграмма](er_diagram.png) · [Версия для печати](assets/er-export.png)
+
 ```mermaid
 erDiagram
     ТАКСОПАРКИ ||--o{ ПОЕЗДКИ : "таксопарк"
@@ -482,3 +482,8 @@ LIMIT 10;
 ```bash
 psql -U postgres -d taxi -f setup/migrate_to_v2.sql
 ```
+
+## Источники
+
+
+1 Taxi Trips : набор открытых данных // City of Chicago Data Portal : \[сайт\]. – Chicago, 2025–2026. – URL: https://data.cityofchicago.org/resource/ajtu-isnz.json (дата обращения: 21.10.2026). – Текст : электронный.

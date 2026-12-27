@@ -4,8 +4,6 @@
 
 Справочник всех команд — [COMMANDS.md](COMMANDS.md), устройство базы — [DATABASE.md](DATABASE.md).
 
-Версия Word: [USER_GUIDE.docx](USER_GUIDE.docx). Обе версии собираются из этого файла командой `python docs/make_docs.py`.
-
 ## 1. Что понадобится
 
 <!-- Таблица: Необходимые программы -->
@@ -266,3 +264,14 @@ PGDATABASE=taxi_test tests/run_all.sh
 | «Новых дней нет» после `load` | все скачанные дни уже в базе | это нормально; новые месяцы появляются раз в месяц (раздел 3) |
 | `fetch` обрывается по таймауту | медленная сеть или прокси | запустите еще раз, скачанные дни пропускаются |
 | `отношение "ОПЛАТА" не существует` / `relation "ОПЛАТА" does not exist` | база собрана версией 1.x, где таблица называлась `КЛИЕНТЫ` | `psql -U postgres -d taxi -f setup/migrate_to_v2.sql` (раздел 3.1) |
+
+## Источники
+
+
+1 PostgreSQL Downloads : \[сайт\] / The PostgreSQL Global Development Group. – URL: https://www.postgresql.org/download/ (дата обращения: 21.10.2026). – Текст : электронный.
+
+2 Download Python : \[сайт\] / Python Software Foundation. – URL: https://www.python.org/downloads/ (дата обращения: 21.10.2026). – Текст : электронный.
+
+3 Git – Downloads : \[сайт\]. – URL: https://git-scm.com/downloads (дата обращения: 21.10.2026). – Текст : электронный.
+
+4 TAXI-db. Releases : \[репозиторий\] / DarkSwordman999 // GitHub : \[сайт\]. – URL: https://github.com/DarkSwordman999/TAXI-db/releases/latest (дата обращения: 21.10.2026). – Текст : электронный.

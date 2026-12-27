@@ -172,7 +172,7 @@ flowchart LR
 | 🔄 **ETL** | сбор из REST API, отсев брака, загрузка без дублей |
 | 🐍 **Python** | `psycopg2`, графики `matplotlib`, настольное приложение на `tkinter` |
 | ⚙️ **Автоматизация** | ежедневный сбор, автотесты, ruff, shellcheck и модульные тесты в GitHub Actions на Ubuntu 26.04 и PostgreSQL 18 |
-| 📚 **Документация** | описание базы в [Markdown](docs/DATABASE.md) и [Word](docs/DATABASE.docx), [справочник команд](docs/COMMANDS.md) ([Word](docs/COMMANDS.docx)), [инструкция пользователя](docs/USER_GUIDE.md) ([Word](docs/USER_GUIDE.docx)); Word-версии оформлены по ГОСТ 7.32 |
+| 📚 **Документация** | [Схема базы](docs/DATABASE.md) · [Справочник команд](docs/COMMANDS.md) · [Инструкция пользователя](docs/USER_GUIDE.md) · [Замеры производительности](docs/benchmark-date-index.md) |
 
 ## О данных
 
@@ -240,7 +240,7 @@ TAXI-db/
 └── .github/workflows/             сбор данных, автотесты, проверка кода
 ```
 
-Картинки для README строит `python docs/make_showcase.py`, Word-документацию — `python docs/make_docs.py`. Автотесты локально: `PGDATABASE=taxi_test tests/run_all.sh`. Проверка кода: `pip install -r requirements-dev.txt`, затем `ruff check .`, `shellcheck *.sh */*.sh` и `python -m unittest discover -s tests/unit`.
+Картинки для README строит `python docs/make_showcase.py`. Автотесты локально: `PGDATABASE=taxi_test tests/run_all.sh`. Проверка кода: `pip install -r requirements-dev.txt`, затем `ruff check .`, `shellcheck *.sh */*.sh` и `python -m unittest discover -s tests/unit`.
 
 </details>
 
