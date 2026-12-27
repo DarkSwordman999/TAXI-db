@@ -18,6 +18,16 @@
 |:---:|:---:|:---:|:---:|:---:|
 | trips | days in a row | taxi cabs | community areas | automated checks |
 
+### ⚡ Query performance
+
+**The daily analytics report ran about 176× faster on 730,000 rows.**
+
+| Before optimization | After optimization |
+|:---:|:---:|
+| 168.570 ms | 0.956 ms |
+
+A B-tree index on the date column sped up the query that counted trips and summed fares for March 15, 2026. The table shows median execution times on PostgreSQL 18.6. [Benchmark methodology (in Russian)](docs/benchmark-date-index.md)
+
 **[⬇️ Download the database](https://github.com/DarkSwordman999/TAXI-db/releases/latest)** · **[📚 Docs](docs/DATABASE.md)** · **[📖 User guide](docs/USER_GUIDE.md)** (both in Russian) · **[▶️ Run it yourself](#run-it-yourself)**
 
 </div>
