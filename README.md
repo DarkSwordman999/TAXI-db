@@ -4,7 +4,7 @@
 
 **Русский** · [English](README.en.md)
 
-**Год реальных поездок такси Чикаго в PostgreSQL:<br>от открытого API мэрии до SQL-аналитики, графиков и собственного GUI.**
+**Более года реальных поездок такси Чикаго в PostgreSQL:<br>от открытого API мэрии до SQL-аналитики, графиков и собственного GUI.**
 
 [![Релиз](https://img.shields.io/github/v/release/DarkSwordman999/TAXI-db?label=релиз)](https://github.com/DarkSwordman999/TAXI-db/releases/latest)
 [![Автотесты](https://github.com/DarkSwordman999/TAXI-db/actions/workflows/tests.yml/badge.svg)](https://github.com/DarkSwordman999/TAXI-db/actions/workflows/tests.yml)
@@ -14,7 +14,7 @@
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 [![Некоммерческая лицензия](https://img.shields.io/badge/license-noncommercial-orange)](#лицензия)
 
-| **730 000** | **365** | **3 059** | **77** | **204** |
+| **852 000** | **426** | **3 085** | **77** | **207** |
 |:---:|:---:|:---:|:---:|:---:|
 | поездок | дней подряд | машин такси | районов города | автопроверок |
 
@@ -31,6 +31,18 @@
 **[⬇️ Скачать готовую базу](https://github.com/DarkSwordman999/TAXI-db/releases/latest)** · **[📚 Документация](docs/DATABASE.md)** · **[📖 Инструкция пользователя](docs/USER_GUIDE.md)** · **[▶️ Запустить у себя](#запустить-у-себя)**
 
 </div>
+
+## Демонстрация приложения
+
+![Реальная работа TAXI GUI: дашборд, фильтрация, статистика, график выручки](docs/demo/taxi-workflow.gif)
+
+![Дашборд на 852 000 открытых поездок](docs/demo/dashboard.png)
+
+[Поездки с фильтром](docs/demo/filtered-rides.png) · [Статистика таксопарков](docs/demo/company-stats.png) · [Динамика выручки](docs/demo/monthly-chart.png)
+
+Кадры настоящего Tkinter GUI на данных за 01.10.2025–30.11.2026: 852 000 поездок, 426 файлов. [Контрольные точки ETL и проверка](docs/ETL.md) · [B-tree vs BRIN на актуальном наборе](docs/benchmark-date-index.md#b-tree-и-brin-на-актуальном-наборе).
+
+Графики и сравнения ниже первоначально рассчитаны на более раннем срезе из 730 000 поездок; исторический benchmark сохранён.
 
 <table>
 <tr>
@@ -81,8 +93,8 @@
 
 | Таблица | Что в ней | Строк |
 |---|---|---:|
-| 🚕 `ПОЕЗДКИ` | когда, кто вез, откуда и куда, сколько км и минут, стоимость, чаевые, сборы | 730 000 |
-| 🧑‍✈️ `ВОДИТЕЛИ` | машины такси, город указывает их обезличенным хэшем | 3 059 |
+| 🚕 `ПОЕЗДКИ` | когда, кто вез, откуда и куда, сколько км и минут, стоимость, чаевые, сборы | 852 000 |
+| 🧑‍✈️ `ВОДИТЕЛИ` | машины такси, город указывает их обезличенным хэшем | 3 085 |
 | 🏢 `ТАКСОПАРКИ` | таксопарки: от Flash Cab с 21 % поездок до таксистов-одиночек | 33 |
 | 💳 `КЛИЕНТЫ` | способы оплаты: приложение, карта, наличные… | 8 |
 | 🗺️ `РАЙОНЫ` | 77 районов Чикаго с координатами центра | 77 |
@@ -208,7 +220,7 @@ curl -L https://github.com/DarkSwordman999/TAXI-db/releases/latest/download/taxi
 git clone https://github.com/DarkSwordman999/TAXI-db.git && cd TAXI-db
 createdb taxi
 python3 -m pip install -r requirements.txt
-./help.sh rebuild     # схема, справочники и 730 000 поездок, ~3 минуты
+./help.sh rebuild     # схема, справочники и доступные поездки из репозитория
 ./help.sh             # меню всех команд
 ./run_app.sh          # графический интерфейс
 ```

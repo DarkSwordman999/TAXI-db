@@ -4,7 +4,7 @@
 
 [Русский](README.md) · **English**
 
-**A year of real Chicago taxi trips in PostgreSQL:<br>from the city's open API to SQL analytics, charts and a desktop GUI.**
+**Over a year of real Chicago taxi trips in PostgreSQL:<br>from the city's open API to SQL analytics, charts and a desktop GUI.**
 
 [![Release](https://img.shields.io/github/v/release/DarkSwordman999/TAXI-db?label=release)](https://github.com/DarkSwordman999/TAXI-db/releases/latest)
 [![Tests](https://github.com/DarkSwordman999/TAXI-db/actions/workflows/tests.yml/badge.svg)](https://github.com/DarkSwordman999/TAXI-db/actions/workflows/tests.yml)
@@ -14,7 +14,7 @@
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 [![Noncommercial license](https://img.shields.io/badge/license-noncommercial-orange)](#license)
 
-| **730,000** | **365** | **3,059** | **77** | **204** |
+| **852,000** | **426** | **3,085** | **77** | **207** |
 |:---:|:---:|:---:|:---:|:---:|
 | trips | days in a row | taxi cabs | community areas | automated checks |
 
@@ -35,6 +35,18 @@ A B-tree index on the date column sped up the query that counted trips and summe
 > The project, its database and its charts are in Russian: table and column names are Russian words
 > (`ПОЕЗДКИ` = trips), so a query reads almost like a sentence for a Russian speaker.
 > This page is a short English overview; translations of the names are given below.
+
+## Desktop application
+
+![Actual TAXI GUI workflow: dashboard, filtered trips, company statistics and revenue chart](docs/demo/taxi-workflow.gif)
+
+![Dashboard on 852,000 real open-data trips](docs/demo/dashboard.png)
+
+[Filtered trips](docs/demo/filtered-rides.png) · [Company statistics](docs/demo/company-stats.png) · [Monthly revenue](docs/demo/monthly-chart.png)
+
+The running Tkinter GUI uses 852,000 real public Chicago rides across 426 files (2025-10-01–2026-11-30). [ETL checkpoints and validation](docs/ETL.md) · [B-tree vs BRIN benchmark](docs/benchmark-date-index.md#b-tree-и-brin-на-актуальном-наборе).
+
+The charts and historical performance comparison below were computed on an earlier 730,000-trip snapshot.
 
 <table>
 <tr>
@@ -85,8 +97,8 @@ A star schema: the fact table `ПОЕЗДКИ` (trips) in the middle, five dimen
 
 | Table | Meaning | What it holds | Rows |
 |---|---|---|---:|
-| 🚕 `ПОЕЗДКИ` | trips | when, which cab, from where to where, km and minutes, fare, tips, extras | 730,000 |
-| 🧑‍✈️ `ВОДИТЕЛИ` | drivers | taxi cabs, identified by the city's anonymised hash | 3,059 |
+| 🚕 `ПОЕЗДКИ` | trips | when, which cab, from where to where, km and minutes, fare, tips, extras | 852,000 |
+| 🧑‍✈️ `ВОДИТЕЛИ` | drivers | taxi cabs, identified by the city's anonymised hash | 3,085 |
 | 🏢 `ТАКСОПАРКИ` | companies | from Flash Cab with 21 % of trips to single-cab owners | 33 |
 | 💳 `КЛИЕНТЫ` | payment types | mobile app, card, cash… | 8 |
 | 🗺️ `РАЙОНЫ` | community areas | Chicago's 77 community areas with centre coordinates | 77 |
@@ -177,7 +189,7 @@ Building from the repository, with all commands, reports and the GUI:
 git clone https://github.com/DarkSwordman999/TAXI-db.git && cd TAXI-db
 createdb taxi
 python3 -m pip install -r requirements.txt
-./help.sh rebuild     # schema, dimensions and 730,000 trips, ~3 minutes
+./help.sh rebuild     # schema, dimensions and available source files
 ./help.sh             # menu of all commands
 ./run_app.sh          # desktop GUI
 ```
