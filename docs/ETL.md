@@ -24,3 +24,6 @@ python -m unittest discover -s tests/integration -v
 ```
 
 Скриншоты и GIF записаны с настоящего Tkinter-приложения на этой тестовой копии: `python docs/capture_demo.py` (задать PGDATABASE, PGHOST, PGPORT и PGUSER на разрешённую демонстрационную базу; дополнительная зависимость Pillow).
+
+
+[Параллельная предпроверка архивов перед импортом](ETL_PARALLEL.md) — режимы, контрольные суммы и измерения на реальном наборе.

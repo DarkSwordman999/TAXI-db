@@ -1,5 +1,6 @@
 """Integration test against an isolated PostgreSQL database and real repo files."""
 import gzip
+import os
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,7 @@ import psycopg2
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "parser"))
 import load_rides  # noqa: E402
+from audit_archives import audit_archives  # noqa: E402
 
 
 class CheckpointTest(unittest.TestCase):
@@ -45,10 +47,19 @@ class CheckpointTest(unittest.TestCase):
             self.assertGreater(count, 0)
             cur.execute("SELECT COUNT(*) FROM taxi_import_files")
             self.assertEqual(cur.fetchone()[0], 1)
-        read, inserted, skipped = load_rides.load_files(conn, [first, second])
+        prepared = {r["day"]: r for r in audit_archives([first, second], "processes", 2)}
+        if os.environ.get("TAXI_NATIVE_AUDIT"):
+            native = {r["day"]: r for r in audit_archives([first, second], "native", 2, os.environ["TAXI_NATIVE_AUDIT"])}
+            self.assertEqual(prepared, native)
+            prepared = native
+        read, inserted, skipped = load_rides.load_files(conn, [first, second], prepared=prepared)
         self.assertEqual((read, skipped), (1, 1))
         self.assertGreater(inserted, 0)
-        self.assertEqual(load_rides.load_files(conn, [first, second]), (0, 0, 2))
+        self.assertEqual(load_rides.load_files(conn, [first, second], prepared=prepared), (0, 0, 2))
+        stale = {key: dict(value) for key, value in prepared.items()}
+        stale[load_rides.file_day(first)]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "archive changed since preflight"):
+            load_rides.load_files(conn, [first, second], prepared=stale)
         with conn, conn.cursor() as cur:
             cur.execute("SELECT COUNT(*) FROM taxi_import_files")
             self.assertEqual(cur.fetchone()[0], 2)

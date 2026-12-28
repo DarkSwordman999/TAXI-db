@@ -14,7 +14,7 @@
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 [![Noncommercial license](https://img.shields.io/badge/license-noncommercial-orange)](#license)
 
-| **852,000** | **426** | **3,085** | **77** | **207** |
+| **852,000** | **426** | **3,085** | **77** | **213** |
 |:---:|:---:|:---:|:---:|:---:|
 | trips | days in a row | taxi cabs | community areas | automated checks |
 
@@ -46,7 +46,7 @@ Five physical layouts were compared on the same 852,000 public trips across four
 
 [Filtered trips](docs/demo/filtered-rides.png) · [Company statistics](docs/demo/company-stats.png) · [Monthly revenue](docs/demo/monthly-chart.png)
 
-The running Tkinter GUI uses 852,000 real public Chicago rides across 426 files (2025-10-01–2026-11-30). [ETL checkpoints and validation](docs/ETL.md) · [B-tree vs BRIN benchmark](docs/benchmark-date-index.md#b-tree-и-brin-на-актуальном-наборе).
+The running Tkinter GUI uses 852,000 real public Chicago rides across 426 files (2025-10-01–2026-11-30). [ETL checkpoints and validation](docs/ETL.md) · [C++17 concurrent ETL preflight: 11.05× on 852,000 rides (Russian)](docs/ETL_PARALLEL.md) · [B-tree vs BRIN benchmark](docs/benchmark-date-index.md#b-tree-и-brin-на-актуальном-наборе).
 
 The charts and historical performance comparison below were computed on an earlier 730,000-trip snapshot.
 

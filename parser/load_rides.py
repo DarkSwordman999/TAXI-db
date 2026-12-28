@@ -12,6 +12,7 @@ import gzip
 import hashlib
 from datetime import date
 import sys
+import subprocess
 from pathlib import Path
 
 import psycopg2
@@ -111,7 +112,8 @@ def digest_file(path):
 
 
 def validate_staging(cur, day):
-    cur.execute("""
+    cur.execute(
+        """
         SELECT count(*),
                count(*) FILTER (WHERE trip_id IS NULL OR length(trip_id) NOT BETWEEN 1 AND 16
                   OR taxi_id IS NULL OR length(taxi_id) NOT BETWEEN 1 AND 16
@@ -122,14 +124,18 @@ def validate_staging(cur, day):
                count(*) - count(DISTINCT trip_id),
                count(*) FILTER (WHERE trip_end_timestamp < trip_start_timestamp)
         FROM staging
-    """, (day,))
+    """,
+        (day,),
+    )
     rows, bad, duplicates, invalid_time = cur.fetchone()
     if bad or duplicates:
-        raise ValueError(f"{day}: invalid required fields: {bad}; duplicate IDs: {duplicates}")
+        raise ValueError(
+            f"{day}: invalid required fields: {bad}; duplicate IDs: {duplicates}"
+        )
     return rows, invalid_time
 
 
-def load_files(conn, files, force=False):
+def load_files(conn, files, force=False, prepared=None):
     """Commit a complete day and its checksum together; resume safely on failure."""
     with conn, conn.cursor() as cur:
         cur.execute("SELECT pg_advisory_xact_lock(92732, 1)")
@@ -138,63 +144,122 @@ def load_files(conn, files, force=False):
     for path in files:
         day = date.fromisoformat(file_day(path))
         digest = digest_file(path)
+        if prepared is not None and prepared[day.isoformat()]["sha256"] != digest:
+            raise ValueError(f"{path.name}: archive changed since preflight")
         # Recheck the checkpoint under the same advisory lock as the write.
         # If another process imported this batch, we never process it twice.
         with conn, conn.cursor() as cur:
             cur.execute("SELECT pg_advisory_xact_lock(92732, 1)")
-            cur.execute("""SELECT archive_sha256 FROM taxi_import_files
-                           WHERE source_day=%s ORDER BY id DESC LIMIT 1""", (day,))
+            cur.execute(
+                """SELECT archive_sha256 FROM taxi_import_files
+                           WHERE source_day=%s ORDER BY id DESC LIMIT 1""",
+                (day,),
+            )
             previous = cur.fetchone()
             if not force and previous and previous[0] == digest:
                 skipped += 1
                 continue
             cur.execute(STAGING)
-            cur.execute("CREATE TEMP TABLE payment_types (тип TEXT, описание TEXT) ON COMMIT DROP")
-            cur.executemany("INSERT INTO payment_types VALUES (%s, %s)", PAYMENT_TYPES.items())
+            cur.execute(
+                "CREATE TEMP TABLE payment_types (тип TEXT, описание TEXT) ON COMMIT DROP"
+            )
+            cur.executemany(
+                "INSERT INTO payment_types VALUES (%s, %s)", PAYMENT_TYPES.items()
+            )
             with gzip.open(path, "rt", encoding="utf-8", newline="") as stream:
                 header = next(csv.reader([stream.readline()], strict=True), [])
                 if header != FIELDS:
                     raise ValueError(f"{path.name}: unexpected CSV header")
                 stream.seek(0)
-                cur.copy_expert("COPY staging FROM STDIN WITH (FORMAT csv, HEADER true)", stream)
+                cur.copy_expert(
+                    "COPY staging FROM STDIN WITH (FORMAT csv, HEADER true)", stream
+                )
             if digest_file(path) != digest:
                 raise ValueError(f"{path.name}: file changed during import")
             rows, invalid_time = validate_staging(cur, day)
+            if prepared is not None and prepared[day.isoformat()]["rows"] != rows:
+                raise ValueError(f"{path.name}: row count differs from preflight")
             cur.execute(LOAD, {"mile_km": MILE_KM})
             added = cur.rowcount
-            cur.execute("""INSERT INTO taxi_import_files(source_day,archive_sha256,source_rows,
+            cur.execute(
+                """INSERT INTO taxi_import_files(source_day,archive_sha256,source_rows,
                            inserted_rows,invalid_time_rows) VALUES(%s,%s,%s,%s,%s)""",
-                        (day, digest, rows, added, invalid_time))
+                (day, digest, rows, added, invalid_time),
+            )
         read += 1
         inserted += added
-        print(f"  {day}: строк {rows}, новых {added}, некорректное время {invalid_time}")
+        print(
+            f"  {day}: строк {rows}, новых {added}, некорректное время {invalid_time}"
+        )
     return read, inserted, skipped
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--all", action="store_true", help="перечитать даже успешно обработанные файлы")
+    parser.add_argument(
+        "--all", action="store_true", help="перечитать даже успешно обработанные файлы"
+    )
+    parser.add_argument(
+        "--preflight",
+        choices=("sequential", "threads", "processes", "native"),
+        help="проверить все независимые архивы до записи в БД",
+    )
+    parser.add_argument("--workers", type=int, default=4, choices=range(1, 9))
+    parser.add_argument(
+        "--native-bin", type=Path, help="скомпилированный C++ модуль предпроверки"
+    )
     args = parser.parse_args()
     files = sorted(RIDES_DIR.glob("*/*.csv.gz"))
     if not files:
         print(f"Нет файлов в {RIDES_DIR}: сначала запустите parser/chicago_fetch.py")
         return 1
+    prepared = None
+    if args.preflight:
+        from audit_archives import audit_archives
+
+        try:
+            prepared = {
+                row["day"]: row
+                for row in audit_archives(
+                    files, args.preflight, args.workers, args.native_bin
+                )
+            }
+        except (
+            OSError,
+            ValueError,
+            csv.Error,
+            EOFError,
+            subprocess.SubprocessError,
+        ) as error:
+            print(
+                f"Предпроверка остановлена до подключения к БД: {error}",
+                file=sys.stderr,
+            )
+            return 1
     conn = psycopg2.connect(**DB_CONFIG)
     try:
-        read, inserted, skipped = load_files(conn, files, force=args.all)
+        read, inserted, skipped = load_files(
+            conn, files, force=args.all, prepared=prepared
+        )
         with conn, conn.cursor() as cur:
-            cur.execute("SELECT COUNT(*), MIN(дата)::date, MAX(дата)::date FROM ПОЕЗДКИ")
+            cur.execute(
+                "SELECT COUNT(*), MIN(дата)::date, MAX(дата)::date FROM ПОЕЗДКИ"
+            )
             total, first, last = cur.fetchone()
     except (OSError, ValueError, psycopg2.Error) as error:
-        print(f"Импорт остановлен; ранее обработанные дни сохранены: {type(error).__name__}: {error}",
-              file=sys.stderr)
+        print(
+            f"Импорт остановлен; ранее обработанные дни сохранены: {type(error).__name__}: {error}",
+            file=sys.stderr,
+        )
         return 1
     finally:
         conn.close()
     if not read:
         print(f"Новых дней нет: все {skipped} файлов подтверждены журналом")
     else:
-        print(f"Прочитано файлов: {read} из {len(files)}; добавлено поездок: {inserted}")
+        print(
+            f"Прочитано файлов: {read} из {len(files)}; добавлено поездок: {inserted}"
+        )
     print(f"Всего в базе: {total} поездок (с {first} по {last})")
     return 0
 

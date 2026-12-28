@@ -1,0 +1,38 @@
+name: C++17 archive audit
+on:
+  push:
+    paths: ['parser/**', 'tests/unit/test_native_audit.py', '.github/workflows/native-audit.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++ cmake zlib1g-dev libssl-dev postgresql-client
+      - run: cmake -S parser/native -B build-native -DCMAKE_BUILD_TYPE=Release && cmake --build build-native --parallel 2
+      - run: TAXI_NATIVE_AUDIT="$PWD/build-native/archive_audit" python -m unittest discover -s tests/unit -p test_native_audit.py -v
+      - run: pip install psycopg2-binary==2.9.13
+      - run: TAXI_NATIVE_AUDIT="$PWD/build-native/archive_audit" python -m unittest discover -s tests/integration -v

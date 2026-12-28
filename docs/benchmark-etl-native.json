@@ -1,0 +1,51 @@
+{
+  "archives": 426,
+  "rows": 852000,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "logical_cpus": 9,
+  "python": "3.12.16",
+  "exact_day_results_equal": true,
+  "native_thread_speedup": 3.3045411484217393,
+  "modes": {
+    "python_sequential": {
+      "seconds": [
+        3.7911687609998808,
+        3.7898732379999274,
+        4.095476879000216
+      ],
+      "median_s": 3.7911687609998808,
+      "rows_per_second": 224732.80766728357,
+      "speedup_vs_python_sequential": 1.0
+    },
+    "python_processes": {
+      "seconds": [
+        1.456141697000021,
+        1.090293198999916,
+        1.299026326999865
+      ],
+      "median_s": 1.299026326999865,
+      "rows_per_second": 655875.8527763761,
+      "speedup_vs_python_sequential": 2.9184695353755328
+    },
+    "cpp_one_thread": {
+      "seconds": [
+        1.096284476999699,
+        1.1340678470000967,
+        1.1931084019997797
+      ],
+      "median_s": 1.1340678470000967,
+      "rows_per_second": 751277.8025175132,
+      "speedup_vs_python_sequential": 3.34298231894018
+    },
+    "cpp_four_threads": {
+      "seconds": [
+        0.3431846650000807,
+        0.33083567199992103,
+        0.3888541169999371
+      ],
+      "median_s": 0.3431846650000807,
+      "rows_per_second": 2482628.412314984,
+      "speedup_vs_python_sequential": 11.047022631384154
+    }
+  }
+}

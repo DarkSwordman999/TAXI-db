@@ -13,3 +13,6 @@ __pycache__/
 app/gui_old*.py
 app/gui_improved_old.py
 app/gui_before*.py
+
+# Optional native archive-audit build output
+build-native/
