@@ -22,10 +22,13 @@ import argparse
 import csv
 import gzip
 import io
+import os
+import tempfile
 import json
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -48,17 +51,30 @@ QUALITY = (
 
 
 def query(params, retries=4):
+    if retries < 1:
+        raise ValueError("retries must be positive")
     url = API + "?" + urllib.parse.urlencode(params)
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(url, timeout=120) as resp:
-                return json.load(resp)
-        except Exception as e:  # сеть или временный отказ сервера — повторяем
+                response = json.load(resp)
+                if not isinstance(response, list):
+                    raise ValueError("unexpected API response")
+                return response
+        except urllib.error.HTTPError as error:
+            if error.code not in (408, 429) and not 500 <= error.code < 600:
+                raise
             if attempt == retries - 1:
                 raise
-            wait = 5 * (attempt + 1)
-            print(f"  повтор через {wait} с: {e}", file=sys.stderr)
-            time.sleep(wait)
+            retry_after = error.headers.get("Retry-After", "") if error.headers else ""
+            wait = min(120, max(5 * 2 ** attempt, int(retry_after) if retry_after.isdigit() else 0))
+            print(f"  HTTP {error.code}, повтор через {wait} с", file=sys.stderr)
+        except (OSError, ValueError) as error:
+            if attempt == retries - 1:
+                raise
+            wait = min(120, 5 * 2 ** attempt)
+            print(f"  {type(error).__name__}, повтор через {wait} с", file=sys.stderr)
+        time.sleep(wait)
 
 
 def latest_available_day():
@@ -98,13 +114,35 @@ def save_day(day, rows):
     path = day_file(day)
     path.parent.mkdir(parents=True, exist_ok=True)
     rows = [compact(r) for r in rows]
+    seen = set()
+    for row in rows:
+        if not row.get("trip_id") or not row.get("taxi_id") or not row.get("trip_start_timestamp"):
+            raise ValueError("required trip fields missing")
+        if date.fromisoformat(row["trip_start_timestamp"][:10]) != day:
+            raise ValueError("API returned trips for a different day")
+        if row["trip_id"] in seen:
+            raise ValueError("duplicate trip_id in day sample")
+        seen.add(row["trip_id"])
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=FIELDS, lineterminator="\n", extrasaction="ignore")
     writer.writeheader()
     writer.writerows(rows)
-    # mtime=0: одинаковые данные дают байт-в-байт одинаковый файл, git не видит лишних изменений
-    with open(path, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz:
-        gz.write(buf.getvalue().encode("utf-8"))
+
+    # Same directory: os.replace is atomic; interrupted downloads cannot leave
+    # a corrupt final .csv.gz that the next run mistakenly considers complete.
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name+".", suffix=".tmp",
+                                         delete=False) as raw:
+            temp_path = Path(raw.name)
+            with gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
+                gz.write(buf.getvalue().encode("utf-8"))
+            raw.flush()
+            os.fsync(raw.fileno())
+        os.replace(temp_path, path)
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
 
 
 def main():
@@ -114,6 +152,8 @@ def main():
     ap.add_argument("--to", dest="date_to", type=date.fromisoformat, help="конечная дата ГГГГ-ММ-ДД")
     ap.add_argument("--per-day", type=int, default=2000, help="поездок в выборке за день (по умолчанию 2000)")
     args = ap.parse_args()
+    if args.days < 1 or args.per_day < 1:
+        ap.error("days and per-day must be positive")
 
     last_complete = latest_available_day() - timedelta(days=1)
     date_to = min(args.date_to or last_complete, last_complete)

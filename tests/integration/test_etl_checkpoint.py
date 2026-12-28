@@ -1,0 +1,66 @@
+"""Integration test against an isolated PostgreSQL database and real repo files."""
+import gzip
+import subprocess
+import sys
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+
+import psycopg2
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "parser"))
+import load_rides  # noqa: E402
+
+
+class CheckpointTest(unittest.TestCase):
+    def test_partial_failure_resume_replay_and_force_repair(self):
+        name = "taxi_etl_test_" + uuid.uuid4().hex[:12]
+        admin = psycopg2.connect(**{**load_rides.DB_CONFIG, "dbname": "postgres"})
+        self.addCleanup(admin.close)
+        admin.autocommit = True
+        with admin.cursor() as cur:
+            cur.execute(f'CREATE DATABASE "{name}"')
+
+        def cleanup():
+            with admin.cursor() as cur:
+                cur.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+        self.addCleanup(cleanup)
+        conn = psycopg2.connect(**{**load_rides.DB_CONFIG, "dbname": name})
+        self.addCleanup(conn.close)
+        subprocess.run(["psql", "-X", "-w", "-v", "ON_ERROR_STOP=1", "-d", name,
+                        "-f", "setup/rebuild_database.sql"], cwd=ROOT, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        first, second = sorted(load_rides.RIDES_DIR.glob("*/*.csv.gz"))[:2]
+        with tempfile.TemporaryDirectory() as tmp:
+            corrupt = Path(tmp) / second.name
+            with gzip.open(corrupt, "wt", encoding="utf-8") as f:
+                f.write("wrong,header\n1,2\n")
+            with self.assertRaisesRegex(ValueError, "unexpected CSV header"):
+                load_rides.load_files(conn, [first, corrupt])
+        with conn, conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM ПОЕЗДКИ")
+            count = cur.fetchone()[0]
+            self.assertGreater(count, 0)
+            cur.execute("SELECT COUNT(*) FROM taxi_import_files")
+            self.assertEqual(cur.fetchone()[0], 1)
+        read, inserted, skipped = load_rides.load_files(conn, [first, second])
+        self.assertEqual((read, skipped), (1, 1))
+        self.assertGreater(inserted, 0)
+        self.assertEqual(load_rides.load_files(conn, [first, second]), (0, 0, 2))
+        with conn, conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM taxi_import_files")
+            self.assertEqual(cur.fetchone()[0], 2)
+            cur.execute("SELECT COUNT(*) FROM ПОЕЗДКИ")
+            full = cur.fetchone()[0]
+            cur.execute("DELETE FROM ПОЕЗДКИ WHERE код_поездки=(SELECT min(код_поездки) FROM ПОЕЗДКИ)")
+        read, inserted, skipped = load_rides.load_files(conn, [first, second], force=True)
+        self.assertEqual((read, inserted, skipped), (2, 1, 0))
+        with conn, conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM ПОЕЗДКИ")
+            self.assertEqual(cur.fetchone()[0], full)
+
+
+if __name__ == "__main__":
+    unittest.main()

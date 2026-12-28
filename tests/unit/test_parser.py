@@ -98,6 +98,13 @@ class QueryTest(unittest.TestCase):
                 chicago_fetch.query({"$select": "x"}, retries=3)
         self.assertEqual(urlopen.call_count, 3)
 
+    def test_exponential_backoff(self):
+        with mock.patch("urllib.request.urlopen", side_effect=OSError("network")), \
+                mock.patch("time.sleep") as sleep, mock.patch("sys.stderr", io.StringIO()):
+            with self.assertRaises(OSError):
+                chicago_fetch.query({}, retries=4)
+        self.assertEqual([x.args[0] for x in sleep.call_args_list], [5, 10, 20])
+
     def test_latest_available_day_parses_timestamp(self):
         with mock.patch.object(chicago_fetch, "query", return_value=[{"last": "2026-10-05T23:59:00.000"}]):
             self.assertEqual(chicago_fetch.latest_available_day(), date(2026, 10, 5))
@@ -135,6 +142,26 @@ class SaveDayTest(unittest.TestCase):
         self.assertEqual(chicago_fetch.day_file(day).read_bytes(), first)
 
 
+    def test_failed_replace_preserves_previous_day(self):
+        day = date(2026, 1, 31)
+        chicago_fetch.save_day(day, [RAW_ROW])
+        path = chicago_fetch.day_file(day)
+        previous = path.read_bytes()
+        with mock.patch.object(chicago_fetch.os, "replace", side_effect=OSError("disk")):
+            with self.assertRaises(OSError):
+                chicago_fetch.save_day(day, [RAW_ROW])
+        self.assertEqual(path.read_bytes(), previous)
+        self.assertEqual(list(path.parent.glob("*.tmp")), [])
+
+    def test_duplicate_and_wrong_day_are_rejected(self):
+        day = date(2026, 1, 31)
+        with self.assertRaises(ValueError):
+            chicago_fetch.save_day(day, [RAW_ROW, RAW_ROW])
+        self.assertFalse(chicago_fetch.day_file(day).exists())
+        with self.assertRaises(ValueError):
+            chicago_fetch.save_day(date(2026, 2, 1), [RAW_ROW])
+
+
 class MainTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -150,7 +177,9 @@ class MainTest(unittest.TestCase):
 
     def run_main(self, *args, rows=(RAW_ROW,)):
         with mock.patch.object(sys, "argv", ["chicago_fetch.py", *args]), \
-                mock.patch.object(chicago_fetch, "fetch_day", return_value=list(rows)) as fetch_day:
+                mock.patch.object(chicago_fetch, "fetch_day", side_effect=lambda day, _: [
+                    {**row, "trip_start_timestamp": f"{day.isoformat()}T23:45:00"} for row in rows
+                ]) as fetch_day:
             chicago_fetch.main()
         return [call.args[0] for call in fetch_day.call_args_list]
 

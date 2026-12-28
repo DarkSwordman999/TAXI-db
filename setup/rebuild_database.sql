@@ -35,6 +35,7 @@ DROP FUNCTION IF EXISTS get_driver_revenue(INT);
 DROP FUNCTION IF EXISTS random_date(DATE, DATE);
 
 -- включая таблицы прежней схемы (АВТОМОБИЛИ, ТАРИФЫ, КЛИЕНТЫ — до версии 2.0)
+DROP TABLE IF EXISTS taxi_import_files;
 DROP TABLE IF EXISTS ПОЕЗДКИ_АРХИВ;
 DROP TABLE IF EXISTS ПОЕЗДКИ;
 DROP TABLE IF EXISTS СЕЗОН;
