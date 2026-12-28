@@ -1,0 +1,799 @@
+{
+  "server": "17.12 (Debian 17.12-0+deb13u1)",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "repeats": 5,
+  "cases": {
+    "day": {
+      "start": "2026-05-01",
+      "end_exclusive": "2026-05-02",
+      "rows": 2000,
+      "revenue": "43019.24",
+      "variants": {
+        "heap": {
+          "median_ms": 78.855,
+          "min_ms": 69.332,
+          "max_ms": 82.111,
+          "runs_ms": [
+            71.203,
+            78.855,
+            69.332,
+            82.111,
+            81.533
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_heap",
+              ""
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "brin": {
+          "median_ms": 0.666,
+          "min_ms": 0.631,
+          "max_ms": 0.774,
+          "runs_ms": [
+            0.631,
+            0.702,
+            0.666,
+            0.643,
+            0.774
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Bitmap Heap Scan",
+              "bench_heap",
+              ""
+            ],
+            [
+              "Bitmap Index Scan",
+              "",
+              "bench_index"
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "btree": {
+          "median_ms": 0.428,
+          "min_ms": 0.408,
+          "max_ms": 1.264,
+          "runs_ms": [
+            0.408,
+            0.588,
+            0.41,
+            1.264,
+            0.428
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Index Scan",
+              "bench_heap",
+              "bench_index"
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "monthly_partitions": {
+          "median_ms": 5.314,
+          "min_ms": 4.457,
+          "max_ms": 5.71,
+          "runs_ms": [
+            5.374,
+            5.314,
+            4.966,
+            4.457,
+            5.71
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202605",
+              ""
+            ]
+          ],
+          "relations_scanned": [
+            "bench_part_202605"
+          ]
+        },
+        "monthly_partitions_btree": {
+          "median_ms": 0.716,
+          "min_ms": 0.693,
+          "max_ms": 0.733,
+          "runs_ms": [
+            0.719,
+            0.716,
+            0.733,
+            0.716,
+            0.693
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Index Scan",
+              "bench_part_202605",
+              "bench_part_202605_дата_idx"
+            ]
+          ],
+          "relations_scanned": [
+            "bench_part_202605"
+          ]
+        }
+      }
+    },
+    "month": {
+      "start": "2026-05-01",
+      "end_exclusive": "2026-06-01",
+      "rows": 62000,
+      "revenue": "1296405.35",
+      "variants": {
+        "heap": {
+          "median_ms": 92.372,
+          "min_ms": 87.341,
+          "max_ms": 99.549,
+          "runs_ms": [
+            93.06,
+            99.549,
+            92.372,
+            87.341,
+            90.546
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_heap",
+              ""
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "brin": {
+          "median_ms": 20.763,
+          "min_ms": 16.3,
+          "max_ms": 25.591,
+          "runs_ms": [
+            21.142,
+            16.3,
+            25.591,
+            20.763,
+            20.289
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Bitmap Heap Scan",
+              "bench_heap",
+              ""
+            ],
+            [
+              "Bitmap Index Scan",
+              "",
+              "bench_index"
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "btree": {
+          "median_ms": 28.038,
+          "min_ms": 27.427,
+          "max_ms": 29.829,
+          "runs_ms": [
+            28.038,
+            29.829,
+            28.009,
+            27.427,
+            28.255
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Index Scan",
+              "bench_heap",
+              "bench_index"
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "monthly_partitions": {
+          "median_ms": 15.759,
+          "min_ms": 13.731,
+          "max_ms": 16.08,
+          "runs_ms": [
+            16.02,
+            13.731,
+            15.212,
+            15.759,
+            16.08
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202605",
+              ""
+            ]
+          ],
+          "relations_scanned": [
+            "bench_part_202605"
+          ]
+        },
+        "monthly_partitions_btree": {
+          "median_ms": 18.143,
+          "min_ms": 16.133,
+          "max_ms": 23.275,
+          "runs_ms": [
+            18.563,
+            18.143,
+            17.558,
+            16.133,
+            23.275
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202605",
+              ""
+            ]
+          ],
+          "relations_scanned": [
+            "bench_part_202605"
+          ]
+        }
+      }
+    },
+    "90_days": {
+      "start": "2026-03-17",
+      "end_exclusive": "2026-06-15",
+      "rows": 180000,
+      "revenue": "3722150.62",
+      "variants": {
+        "heap": {
+          "median_ms": 115.339,
+          "min_ms": 104.883,
+          "max_ms": 161.305,
+          "runs_ms": [
+            115.339,
+            104.883,
+            111.887,
+            115.774,
+            161.305
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_heap",
+              ""
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "brin": {
+          "median_ms": 59.782,
+          "min_ms": 56.726,
+          "max_ms": 68.052,
+          "runs_ms": [
+            59.782,
+            56.726,
+            59.951,
+            57.754,
+            68.052
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Bitmap Heap Scan",
+              "bench_heap",
+              ""
+            ],
+            [
+              "Bitmap Index Scan",
+              "",
+              "bench_index"
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "btree": {
+          "median_ms": 69.116,
+          "min_ms": 65.933,
+          "max_ms": 74.548,
+          "runs_ms": [
+            70.445,
+            65.933,
+            68.546,
+            69.116,
+            74.548
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Index Scan",
+              "bench_heap",
+              "bench_index"
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "monthly_partitions": {
+          "median_ms": 71.35,
+          "min_ms": 70.938,
+          "max_ms": 74.858,
+          "runs_ms": [
+            71.35,
+            71.118,
+            74.858,
+            73.101,
+            70.938
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Append",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202603",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202604",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202605",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202606",
+              ""
+            ]
+          ],
+          "relations_scanned": [
+            "bench_part_202603",
+            "bench_part_202604",
+            "bench_part_202605",
+            "bench_part_202606"
+          ]
+        },
+        "monthly_partitions_btree": {
+          "median_ms": 72.0,
+          "min_ms": 70.313,
+          "max_ms": 74.545,
+          "runs_ms": [
+            70.775,
+            72.0,
+            73.436,
+            70.313,
+            74.545
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Append",
+              "",
+              ""
+            ],
+            [
+              "Index Scan",
+              "bench_part_202603",
+              "bench_part_202603_дата_idx"
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202604",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202605",
+              ""
+            ],
+            [
+              "Index Scan",
+              "bench_part_202606",
+              "bench_part_202606_дата_idx"
+            ]
+          ],
+          "relations_scanned": [
+            "bench_part_202603",
+            "bench_part_202604",
+            "bench_part_202605",
+            "bench_part_202606"
+          ]
+        }
+      }
+    },
+    "all": {
+      "start": "2025-10-01",
+      "end_exclusive": "2026-12-01",
+      "rows": 852000,
+      "revenue": "18574169.19",
+      "variants": {
+        "heap": {
+          "median_ms": 254.464,
+          "min_ms": 231.219,
+          "max_ms": 302.754,
+          "runs_ms": [
+            231.219,
+            254.464,
+            267.963,
+            302.754,
+            244.315
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_heap",
+              ""
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "brin": {
+          "median_ms": 243.137,
+          "min_ms": 238.602,
+          "max_ms": 289.795,
+          "runs_ms": [
+            247.225,
+            241.304,
+            238.602,
+            243.137,
+            289.795
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_heap",
+              ""
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "btree": {
+          "median_ms": 239.407,
+          "min_ms": 234.364,
+          "max_ms": 245.033,
+          "runs_ms": [
+            243.4,
+            245.033,
+            239.407,
+            235.994,
+            234.364
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_heap",
+              ""
+            ]
+          ],
+          "relations_scanned": []
+        },
+        "monthly_partitions": {
+          "median_ms": 313.441,
+          "min_ms": 305.007,
+          "max_ms": 327.622,
+          "runs_ms": [
+            305.007,
+            307.881,
+            327.622,
+            313.441,
+            325.516
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Append",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202510",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202511",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202512",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202601",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202602",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202603",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202604",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202605",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202606",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202607",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202608",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202609",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202610",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202611",
+              ""
+            ]
+          ],
+          "relations_scanned": [
+            "bench_part_202510",
+            "bench_part_202511",
+            "bench_part_202512",
+            "bench_part_202601",
+            "bench_part_202602",
+            "bench_part_202603",
+            "bench_part_202604",
+            "bench_part_202605",
+            "bench_part_202606",
+            "bench_part_202607",
+            "bench_part_202608",
+            "bench_part_202609",
+            "bench_part_202610",
+            "bench_part_202611"
+          ]
+        },
+        "monthly_partitions_btree": {
+          "median_ms": 377.427,
+          "min_ms": 343.105,
+          "max_ms": 387.127,
+          "runs_ms": [
+            343.105,
+            347.449,
+            387.127,
+            377.427,
+            383.346
+          ],
+          "nodes": [
+            [
+              "Aggregate",
+              "",
+              ""
+            ],
+            [
+              "Append",
+              "",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202510",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202511",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202512",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202601",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202602",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202603",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202604",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202605",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202606",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202607",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202608",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202609",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202610",
+              ""
+            ],
+            [
+              "Seq Scan",
+              "bench_part_202611",
+              ""
+            ]
+          ],
+          "relations_scanned": [
+            "bench_part_202510",
+            "bench_part_202511",
+            "bench_part_202512",
+            "bench_part_202601",
+            "bench_part_202602",
+            "bench_part_202603",
+            "bench_part_202604",
+            "bench_part_202605",
+            "bench_part_202606",
+            "bench_part_202607",
+            "bench_part_202608",
+            "bench_part_202609",
+            "bench_part_202610",
+            "bench_part_202611"
+          ]
+        }
+      }
+    }
+  },
+  "storage_bytes": {
+    "heap": 102760448,
+    "brin_index": 24576,
+    "btree_index": 6701056,
+    "monthly_partitions": 102907904,
+    "monthly_partitions_btree": 109879296
+  },
+  "build_ms": {
+    "brin": 481.516,
+    "btree": 826.301,
+    "monthly_partitions": 3885.221,
+    "monthly_partitions_btree": 3377.343
+  },
+  "rows": 852000,
+  "first_day": "2025-10-01",
+  "last_day": "2026-11-30",
+  "partitions": 14
+}
