@@ -3,6 +3,8 @@
 
 import csv
 import os
+import re
+from contextlib import closing
 import shutil
 import subprocess
 import sys
@@ -10,9 +12,11 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox, scrolledtext, filedialog, simpledialog
 
+import psycopg2
 from psycopg2 import sql as psql
 
 from scripts.db_config import DB_CONFIG
+from scripts.security import GUI_CONNECTION_OPTIONS, csv_safe, db_failure
 
 from . import sql
 from .base import monospace_font
@@ -192,8 +196,8 @@ class ScriptsMixin:
     def _write_csv(self, path, cols, rows):
         with open(path, "w", newline="", encoding="utf-8-sig") as f:
             writer = csv.writer(f)
-            writer.writerow(cols)
-            writer.writerows(rows)
+            writer.writerow(csv_safe(col) for col in cols)
+            writer.writerows([csv_safe(value) for value in row] for row in rows)
 
     def export_current_csv(self):
         if not self.last_cols:
@@ -247,22 +251,57 @@ class ScriptsMixin:
                 files.update(base.rglob("*.sql"))
         return sorted(files, key=lambda p: str(p.relative_to(root)).lower())
 
+    def allow_operator_sql(self):
+        if os.environ.get("TAXI_ALLOW_OPERATOR_SQL") != "1":
+            messagebox.showwarning(
+                "SQL оператора",
+                "Выполнение произвольного SQL отключено. Для доверенных скриптов "
+                "администратор должен задать TAXI_ALLOW_OPERATOR_SQL=1. "
+                "Используйте отдельную роль БД с необходимыми правами.",
+            )
+            return False
+        return messagebox.askyesno(
+            "SQL оператора",
+            "Выполняйте только проверенные SQL-файлы. Они могут изменять БД. Продолжить?",
+        )
+
+    def execute_operator_sql(self, text, title):
+        # Dedicated short-lived connection; arbitrary session settings cannot
+        # leak into the ordinary GUI query connection.
+        try:
+            with closing(psycopg2.connect(
+                **DB_CONFIG, connect_timeout=10, options=GUI_CONNECTION_OPTIONS
+            )) as conn:
+                return self.execute(text, title=title, connection=conn)
+        except psycopg2.Error as error:
+            db_failure("gui_operator", error)
+            return "Ошибка подключения SQL оператора.\n"
+
     def prepare_sql_with_params(self, sql_text, params_text=None):
         """Подстановка параметров $1, $2, :param1, :1 в SQL-файл (значения в кавычках)."""
+        # Legacy tokens are for operator-authored templates only, not for
+        # untrusted SQL. PostgreSQL's native psql :argN is preferred.
+        pattern = re.compile(r"(?<![\w$:\'])\$\$?(\d+)(?![\w$])|(?<![\w:$\']):(?:param)?(\d+)(?![\w:])")
         if params_text is None:
-            if any(marker in sql_text for marker in ("$1", ":param1", ":1")):
+            if pattern.search(sql_text):
                 params_text = simpledialog.askstring(
                     "Параметры SQL-файла",
                     "Введите параметры через пробел. Например: Flash 12\nМожно оставить пустым:",
                     parent=self.root,
                 )
             params_text = params_text or ""
-        prepared = sql_text
-        for idx, value in enumerate(params_text.split(), start=1):
-            quoted = "'" + value.replace("'", "''") + "'"
-            for marker in (f"$${idx}", f"${idx}", f":param{idx}", f":{idx}"):
-                prepared = prepared.replace(marker, quoted)
-        return prepared
+        values = params_text.split()
+        if not values:
+            return sql_text
+        if not self.conn:
+            raise RuntimeError("Нет подключения к БД")
+        with self.conn.cursor() as cur:
+            def adapt(match):
+                index = int(match.group(1) or match.group(2)) - 1
+                if not 0 <= index < len(values):
+                    return match.group(0)
+                return cur.mogrify("%s", (values[index],)).decode("utf-8")
+            return pattern.sub(adapt, sql_text)
 
     def run_project_sql_file(self, path, use_psql=False):
         """Выполняет SQL-файл проекта и выводит результат в главное окно."""
@@ -270,21 +309,26 @@ class ScriptsMixin:
         if not path.exists():
             messagebox.showerror("SQL-файл", f"Файл не найден:\n{path}")
             return
+        if not self.allow_operator_sql():
+            return
         if use_psql:
             self.run_project_sql_file_psql(path)
             return
         sql_text = self.prepare_sql_with_params(self.read_sql_text(path))
         title = f"SQL-файл проекта: {path.relative_to(self.project_root())}"
-        self.display(self.execute(sql_text, title=title))
+        self.display(self.execute_operator_sql(sql_text, title=title))
         self.set_status(f"Выполнен SQL-файл: {path.name}")
 
     def run_project_sql_file_psql(self, path):
         """Запуск через psql — для файлов с командами psql (\\echo, \\set и т. п.)."""
         path = Path(path)
-        cmd = ["psql", *pg_args(), "-d", str(DB_CONFIG.get("dbname", "")), "-f", str(path)]
+        cmd = ["psql", "-X", "-v", "ON_ERROR_STOP=1", *pg_args(), "-d", str(DB_CONFIG.get("dbname", "")), "-f", str(path)]
         try:
             proc = subprocess.run(cmd, env=pg_env(), capture_output=True, text=True,
-                                  encoding="utf-8", errors="replace")
+                                  encoding="utf-8", errors="replace", timeout=180)
+        except subprocess.TimeoutExpired:
+            messagebox.showerror("psql", "Время выполнения SQL истекло.")
+            return
         except FileNotFoundError:
             messagebox.showerror("psql", "Команда psql не найдена. Проверьте установку PostgreSQL и PATH.")
             return
@@ -300,6 +344,8 @@ class ScriptsMixin:
 
     def run_sql_directory(self):
         """Запускает все SQL-файлы выбранной папки по порядку."""
+        if not self.allow_operator_sql():
+            return
         root = self.project_root()
         directory = filedialog.askdirectory(initialdir=str(root), title="Выберите папку с SQL-файлами")
         if not directory:
@@ -322,14 +368,14 @@ class ScriptsMixin:
                 name = str(file.relative_to(root))
             except ValueError:
                 name = str(file)
-            reports.append(self.execute(sql_text, title=name))
+            reports.append(self.execute_operator_sql(sql_text, title=name))
         self.display("\n\n".join(reports))
         self.set_status(f"Выполнена папка SQL: {folder.name}")
 
     def run_sql_file(self):
         filename = filedialog.askopenfilename(filetypes=[("SQL files", "*.sql"), ("All files", "*.*")])
-        if filename:
-            self.display(self.execute(self.read_sql_text(filename), title=f"SQL-файл: {Path(filename).name}"))
+        if filename and self.allow_operator_sql():
+            self.display(self.execute_operator_sql(self.read_sql_text(filename), title=f"SQL-файл: {Path(filename).name}"))
             self.set_status("SQL-файл выполнен")
 
     def sql_scripts_manager(self):

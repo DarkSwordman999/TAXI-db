@@ -4,5 +4,5 @@
 
 SELECT код, название, широта, долгота
 FROM РАЙОНЫ
-WHERE название ILIKE CONCAT('%', :'arg1', '%')
+WHERE название ILIKE CONCAT('%', replace(replace(replace(:'arg1', '!', '!!'), '%', '!%'), '_', '!_'), '%') ESCAPE '!'
 ORDER BY название;

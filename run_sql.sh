@@ -21,7 +21,11 @@ if [ ! -f "$1" ]; then
 fi
 
 if [ -z "$2" ]; then
-    psql -v ON_ERROR_STOP=1 -c "\pset pager off" -d "$DATABASE" -f "$1"
+    psql -X -v ON_ERROR_STOP=1 -c "\pset pager off" -d "$DATABASE" -f "$1"
 else
-    psql -v ON_ERROR_STOP=1 -c "\pset pager off" -d "$DATABASE" -f "$1" -v arg1="$2"
+    if [[ "$2" =~ [[:cntrl:]] ]] || [ "${#2}" -gt 1024 ]; then
+        echo "ОШИБКА: недопустимый параметр" >&2
+        exit 1
+    fi
+    psql -X -v ON_ERROR_STOP=1 -c "\pset pager off" -d "$DATABASE" -f "$1" -v arg1="$2"
 fi

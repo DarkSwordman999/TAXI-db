@@ -19,12 +19,12 @@
 BEGIN;
 
 \echo '=== ДО UPDATE ==='
-SELECT код, название FROM ТАКСОПАРКИ WHERE код = :company_id;
+SELECT код, название FROM ТАКСОПАРКИ WHERE код = :'company_id'::integer;
 
-UPDATE ТАКСОПАРКИ SET название = :'new_name' WHERE код = :company_id;
+UPDATE ТАКСОПАРКИ SET название = :'new_name' WHERE код = :'company_id'::integer;
 
 \echo '=== ПОСЛЕ UPDATE ==='
-SELECT код, название FROM ТАКСОПАРКИ WHERE код = :company_id;
+SELECT код, название FROM ТАКСОПАРКИ WHERE код = :'company_id'::integer;
 
 -- Демонстрация: изменения откатываются, чтобы повторный запуск
 -- не портил базу. Чтобы сохранить их, замените ROLLBACK на COMMIT.

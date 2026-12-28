@@ -49,20 +49,20 @@ CREATE TEMP TABLE staging (
 LOAD = """
 -- город пишет один таксопарк по-разному ("Agency  LLC" и "Agency Llc"):
 -- лишние пробелы убираются, а названия сравниваются без учёта регистра
-UPDATE staging SET company = COALESCE(regexp_replace(trim(company), '\\s+', ' ', 'g'), 'Не указан');
+UPDATE pg_temp.staging SET company = COALESCE(regexp_replace(trim(company), '\\s+', ' ', 'g'), 'Не указан');
 
 INSERT INTO ТАКСОПАРКИ (название)
-SELECT DISTINCT ON (lower(company)) company FROM staging ORDER BY lower(company), company
+SELECT DISTINCT ON (lower(company)) company FROM pg_temp.staging ORDER BY lower(company), company
 ON CONFLICT DO NOTHING;
 
 INSERT INTO ВОДИТЕЛИ (taxi_id)
-SELECT DISTINCT taxi_id FROM staging
+SELECT DISTINCT taxi_id FROM pg_temp.staging
 ON CONFLICT (taxi_id) DO NOTHING;
 
 INSERT INTO ОПЛАТА (тип, описание)
 SELECT DISTINCT s.тип, COALESCE(m.описание, s.тип)
-FROM (SELECT COALESCE(payment_type, 'Unknown') AS тип FROM staging) s
-LEFT JOIN payment_types m ON m.тип = s.тип
+FROM (SELECT COALESCE(payment_type, 'Unknown') AS тип FROM pg_temp.staging) s
+LEFT JOIN pg_temp.payment_types m ON m.тип = s.тип
 ON CONFLICT (тип) DO NOTHING;
 
 INSERT INTO ПОЕЗДКИ (trip_id, дата, окончание, водитель, оплата, таксопарк, откуда, куда,
@@ -74,7 +74,7 @@ SELECT s.trip_id, s.trip_start_timestamp, s.trip_end_timestamp, В.код, О.к
        -- редкие отрицательные суммы (корректировки) нарушили бы CHECK и остановили всю загрузку
        s.fare, GREATEST(COALESCE(s.tips, 0), 0),
        GREATEST(COALESCE(s.tolls, 0) + COALESCE(s.extras, 0), 0)
-FROM staging s
+FROM pg_temp.staging s
 JOIN ВОДИТЕЛИ В ON В.taxi_id = s.taxi_id
 JOIN ОПЛАТА О ON О.тип = COALESCE(s.payment_type, 'Unknown')
 JOIN ТАКСОПАРКИ Т ON lower(Т.название) = lower(s.company)
@@ -123,7 +123,7 @@ def validate_staging(cur, day):
                   OR fare IS NULL OR fare <= 0 OR fare > 1000),
                count(*) - count(DISTINCT trip_id),
                count(*) FILTER (WHERE trip_end_timestamp < trip_start_timestamp)
-        FROM staging
+        FROM pg_temp.staging
     """,
         (day,),
     )
@@ -139,7 +139,11 @@ def load_files(conn, files, force=False, prepared=None):
     """Commit a complete day and its checksum together; resume safely on failure."""
     with conn, conn.cursor() as cur:
         cur.execute("SELECT pg_advisory_xact_lock(92732, 1)")
-        cur.execute(JOURNAL)
+        # A DBA provisions the journal for a restricted ETL role. Preserve
+        # first-run bootstrap for local database owners.
+        cur.execute("SELECT to_regclass('public.taxi_import_files')")
+        if cur.fetchone()[0] is None:
+            cur.execute(JOURNAL)
     read = inserted = skipped = 0
     for path in files:
         day = date.fromisoformat(file_day(path))
@@ -164,7 +168,7 @@ def load_files(conn, files, force=False, prepared=None):
                 "CREATE TEMP TABLE payment_types (тип TEXT, описание TEXT) ON COMMIT DROP"
             )
             cur.executemany(
-                "INSERT INTO payment_types VALUES (%s, %s)", PAYMENT_TYPES.items()
+                "INSERT INTO pg_temp.payment_types VALUES (%s, %s)", PAYMENT_TYPES.items()
             )
             with gzip.open(path, "rt", encoding="utf-8", newline="") as stream:
                 header = next(csv.reader([stream.readline()], strict=True), [])
@@ -172,7 +176,7 @@ def load_files(conn, files, force=False, prepared=None):
                     raise ValueError(f"{path.name}: unexpected CSV header")
                 stream.seek(0)
                 cur.copy_expert(
-                    "COPY staging FROM STDIN WITH (FORMAT csv, HEADER true)", stream
+                    "COPY pg_temp.staging FROM STDIN WITH (FORMAT csv, HEADER true)", stream
                 )
             if digest_file(path) != digest:
                 raise ValueError(f"{path.name}: file changed during import")

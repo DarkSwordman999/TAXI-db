@@ -74,7 +74,7 @@ TRIGRAM_SEARCH = """
                ROUND(similarity(LOWER(t.название), q.term)::numeric, 3) AS схожесть
         FROM ТАКСОПАРКИ t CROSS JOIN q
         WHERE similarity(LOWER(t.название), q.term) >= q.threshold
-           OR t.название ILIKE q.like_term
+           OR t.название ILIKE q.like_term ESCAPE '!'
 
         UNION ALL
 
@@ -82,7 +82,7 @@ TRIGRAM_SEARCH = """
                ROUND(similarity(LOWER(r.название), q.term)::numeric, 3)
         FROM РАЙОНЫ r CROSS JOIN q
         WHERE similarity(LOWER(r.название), q.term) >= q.threshold
-           OR r.название ILIKE q.like_term
+           OR r.название ILIKE q.like_term ESCAPE '!'
 
         UNION ALL
 
@@ -92,15 +92,15 @@ TRIGRAM_SEARCH = """
         FROM ОПЛАТА k CROSS JOIN q
         WHERE GREATEST(similarity(LOWER(k.описание), q.term),
                        similarity(LOWER(k.тип), q.term)) >= q.threshold
-           OR k.описание ILIKE q.like_term
-           OR k.тип ILIKE q.like_term
+           OR k.описание ILIKE q.like_term ESCAPE '!'
+           OR k.тип ILIKE q.like_term ESCAPE '!'
 
         UNION ALL
 
         SELECT 'водитель', v.код::text, 'Водитель №' || v.код || ' (' || v.taxi_id || ')',
                ROUND(similarity(LOWER(v.taxi_id), q.term)::numeric, 3)
         FROM ВОДИТЕЛИ v CROSS JOIN q
-        WHERE v.taxi_id ILIKE q.like_term
+        WHERE v.taxi_id ILIKE q.like_term ESCAPE '!'
            OR v.код::text = q.term
     ) found
     ORDER BY схожесть DESC, тип, найдено

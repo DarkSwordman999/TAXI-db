@@ -5,6 +5,6 @@
 SELECT Т.код, Т.название, COUNT(П.код_поездки) AS поездок
 FROM ТАКСОПАРКИ Т
 LEFT JOIN ПОЕЗДКИ П ON П.таксопарк = Т.код
-WHERE Т.название ILIKE CONCAT('%', :'arg1', '%')
+WHERE Т.название ILIKE CONCAT('%', replace(replace(replace(:'arg1', '!', '!!'), '%', '!%'), '_', '!_'), '%') ESCAPE '!'
 GROUP BY Т.код, Т.название
 ORDER BY поездок DESC;

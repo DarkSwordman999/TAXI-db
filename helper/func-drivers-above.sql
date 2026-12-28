@@ -5,5 +5,5 @@
     \set arg1 10000
 \endif
 SELECT *
-FROM drivers_above_revenue(:arg1)
+FROM drivers_above_revenue(:'arg1'::numeric)
 LIMIT 20;

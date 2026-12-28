@@ -16,13 +16,13 @@ PYTHON=python3
 # psql по умолчанию продолжает работу после ошибки SQL и возвращает 0;
 # с ON_ERROR_STOP он останавливается и возвращает ненулевой код (на этом держатся автотесты)
 psql() {
-    command psql -v ON_ERROR_STOP=1 "$@"
+    command psql -X -v ON_ERROR_STOP=1 "$@"
 }
 
 # числовой параметр: защищает запросы от подстановки произвольного текста
 need_num() {
     if ! [[ "$1" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
-        echo "ОШИБКА: ожидается число, получено '$1'"
+        echo "ОШИБКА: ожидается число" >&2
         exit 1
     fi
 }
@@ -38,6 +38,14 @@ sql_file() {
     fi
     local file="$1" n=1 value
     shift
+    # \set is a line-based psql command. Reject control characters before writing
+    # anything to stdin; a value must never become another psql command.
+    for value in "$@"; do
+        if [[ "$value" =~ [[:cntrl:]] ]] || [ "${#value}" -gt 1024 ]; then
+            echo "ОШИБКА: недопустимый параметр (управляющие символы или длина > 1024)" >&2
+            return 1
+        fi
+    done
     {
         for value in "$@"; do
             # в \set внутри '...' обратная косая черта — спецсимвол, кавычка удваивается

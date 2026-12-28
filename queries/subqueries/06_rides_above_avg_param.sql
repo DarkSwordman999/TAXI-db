@@ -8,6 +8,6 @@ SELECT
     ROUND((SELECT AVG(П2.стоимость) FROM ПОЕЗДКИ П2 WHERE П2.водитель = В.код), 2) AS средний_по_водителю
 FROM ПОЕЗДКИ П
 JOIN ВОДИТЕЛИ В ON В.код = П.водитель
-WHERE В.код = :arg1
+WHERE В.код = :'arg1'::integer
   AND П.стоимость > (SELECT AVG(П2.стоимость) FROM ПОЕЗДКИ П2 WHERE П2.водитель = В.код)
 ORDER BY П.стоимость DESC;

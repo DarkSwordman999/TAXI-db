@@ -9,5 +9,5 @@ SELECT
     MAX(П.дата)::date AS последняя
 FROM ВОДИТЕЛИ В
 LEFT JOIN ПОЕЗДКИ П ON П.водитель = В.код
-WHERE В.код = :arg1
+WHERE В.код = :'arg1'::integer
 GROUP BY В.код;

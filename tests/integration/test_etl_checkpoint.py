@@ -72,6 +72,31 @@ class CheckpointTest(unittest.TestCase):
             cur.execute("SELECT COUNT(*) FROM ПОЕЗДКИ")
             self.assertEqual(cur.fetchone()[0], full)
 
+        # Provision roles only in the freshly created disposable database.
+        # Keep role creation and grants in a transaction and roll them back,
+        # since PostgreSQL roles are cluster-wide.
+        suffix = uuid.uuid4().hex[:8]
+        role_sql = (ROOT / "setup/security_roles.sql").read_text(encoding="utf-8")
+        role_sql = role_sql.replace("BEGIN;\n", "", 1).replace("COMMIT;\n", "")
+        for role in ("taxi_reader", "taxi_editor", "taxi_etl"):
+            role_sql = role_sql.replace(role, role + "_" + suffix)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(role_sql)
+                cur.execute("""
+                    SELECT has_table_privilege(%s, 'public.ПОЕЗДКИ', 'SELECT'),
+                           has_table_privilege(%s, 'public.ПОЕЗДКИ', 'INSERT'),
+                           has_table_privilege(%s, 'public.ПОЕЗДКИ', 'INSERT'),
+                           has_table_privilege(%s, 'public.taxi_import_files', 'INSERT'),
+                           has_table_privilege(%s, 'public.taxi_import_files', 'DELETE'),
+                           has_schema_privilege(%s, 'public', 'CREATE')
+                """, ("taxi_reader_"+suffix, "taxi_reader_"+suffix,
+                        "taxi_editor_"+suffix, "taxi_etl_"+suffix,
+                        "taxi_etl_"+suffix, "taxi_etl_"+suffix))
+                self.assertEqual(cur.fetchone(), (True, False, True, True, False, False))
+        finally:
+            conn.rollback()
+
 
 if __name__ == "__main__":
     unittest.main()

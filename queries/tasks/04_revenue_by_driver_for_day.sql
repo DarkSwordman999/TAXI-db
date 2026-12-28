@@ -10,7 +10,7 @@ SELECT
     SUM(ПОЕЗДКИ.стоимость) AS "Выручка"
 FROM ПОЕЗДКИ
 INNER JOIN ВОДИТЕЛИ ON ВОДИТЕЛИ.код = ПОЕЗДКИ.водитель
-WHERE EXTRACT(ISODOW FROM ПОЕЗДКИ.дата) = :arg1
+WHERE EXTRACT(ISODOW FROM ПОЕЗДКИ.дата) = :'arg1'::integer
 GROUP BY ВОДИТЕЛИ.код
 ORDER BY "Выручка" DESC
 LIMIT 20;

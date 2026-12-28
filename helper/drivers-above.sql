@@ -6,5 +6,5 @@ SELECT
 FROM ВОДИТЕЛИ В
 JOIN ПОЕЗДКИ П ON В.код = П.водитель
 GROUP BY В.код
-HAVING SUM(П.стоимость) > :arg1
+HAVING SUM(П.стоимость) > :'arg1'::numeric
 ORDER BY выручка DESC;

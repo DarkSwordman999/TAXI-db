@@ -14,6 +14,7 @@ from matplotlib.ticker import FuncFormatter  # noqa: E402
 
 import psycopg2  # noqa: E402
 
+from scripts.security import GUI_CONNECTION_OPTIONS, db_failure
 from scripts.db_config import DB_CONFIG  # noqa: E402
 
 # корень проекта: app/taxi_gui/base.py -> на два уровня выше
@@ -46,13 +47,14 @@ class BaseMixin:
     # ------------------------- подключение -------------------------
     def connect_db(self):
         try:
-            self.conn = psycopg2.connect(**DB_CONFIG)
+            self.conn = psycopg2.connect(**DB_CONFIG, connect_timeout=10, options=GUI_CONNECTION_OPTIONS)
             self.conn.autocommit = False
             self.status_var.set("Подключено к БД")
         except Exception as e:
             self.conn = None
-            self.status_var.set(f"Ошибка подключения: {e}")
-            messagebox.showerror("Ошибка подключения", str(e))
+            db_failure("gui_connect", e)
+            self.status_var.set("Ошибка подключения")
+            messagebox.showerror("Ошибка подключения", "Проверьте параметры подключения и доступность БД.")
 
     def reconnect(self):
         try:
@@ -124,25 +126,28 @@ class BaseMixin:
         return "\n".join(out) + "\n"
 
     # ------------------------- запросы -------------------------
-    def execute(self, query, params=None, title="", fetch=True):
+    def execute(self, query, params=None, title="", fetch=True, connection=None):
         """Выполняет запрос и возвращает текст для окна результата."""
-        if not self.conn:
+        conn = connection if connection is not None else self.conn
+        if not conn:
             return "Нет подключения к БД.\n"
         try:
-            with self.conn.cursor() as cur:
-                cur.execute(query, params or [])
+            with conn.cursor() as cur:
+                cur.execute(query, params)
                 if fetch and cur.description:
                     rows = cur.fetchall()
                     cols = [d[0] for d in cur.description]
-                    self.conn.commit()
+                    conn.commit()
                     return self.format_table(rows, cols, title)
-                self.conn.commit()
+                conn.commit()
                 self.last_rows = []
                 self.last_cols = []
                 return (title + "\n" if title else "") + "Выполнено успешно.\n"
         except Exception as e:
-            self.conn.rollback()
-            return f"Ошибка SQL: {e}\n"
+            conn.rollback()
+            db_failure("gui_query", e)
+            self.last_rows, self.last_cols = [], []
+            return "Ошибка SQL. Проверьте параметры запроса, права доступа и доступность БД.\n"
 
     def execute_and_display(self, query, params=None, title="", status="Готово", fetch=True):
         self.set_status("Выполняю запрос...")
@@ -167,8 +172,9 @@ class BaseMixin:
             return rows, cols
         except Exception as e:
             self.conn.rollback()
+            db_failure("gui_fetch", e)
             if show_error:
-                messagebox.showerror("Ошибка SQL", str(e))
+                messagebox.showerror("Ошибка SQL", "Проверьте параметры запроса, права доступа и доступность БД.")
             return [], []
 
     def read_sql_text(self, path):

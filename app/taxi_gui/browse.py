@@ -6,6 +6,7 @@ from tkinter import ttk, messagebox
 from psycopg2 import sql as psql
 
 from . import sql
+from scripts.security import literal_contains
 
 PG_TRGM_MISSING = (
     "Расширение pg_trgm не подключено, триграммный поиск недоступен.\n"
@@ -90,14 +91,18 @@ class BrowseMixin:
         if field == "без фильтра" or not value:
             return "", []
 
-        like_value = f"%{value}%"
+        try:
+            like_value = literal_contains(value)
+        except ValueError:
+            messagebox.showerror("Ошибка фильтра", "Максимальная длина фильтра — 256 символов.")
+            return " AND 1=0", []
         text_filters = {
-            "таксопарк": ("t.название ILIKE %s", [like_value]),
+            "таксопарк": ("t.название ILIKE %s ESCAPE '!'", [like_value]),
             # водитель задаётся кодом (12) или частью taxi_id
-            "водитель": ("(v.код::text = %s OR v.taxi_id ILIKE %s)", [value.lstrip("№ "), like_value]),
-            "способ оплаты": ("(k.тип ILIKE %s OR k.описание ILIKE %s)", [like_value, like_value]),
-            "откуда": ("ro.название ILIKE %s", [like_value]),
-            "куда": ("rk.название ILIKE %s", [like_value]),
+            "водитель": ("(v.код::text = %s OR v.taxi_id ILIKE %s ESCAPE '!')", [value.lstrip("№ "), like_value]),
+            "способ оплаты": ("(k.тип ILIKE %s ESCAPE '!' OR k.описание ILIKE %s ESCAPE '!')", [like_value, like_value]),
+            "откуда": ("ro.название ILIKE %s ESCAPE '!'", [like_value]),
+            "куда": ("rk.название ILIKE %s ESCAPE '!'", [like_value]),
         }
         if field in text_filters:
             cond, params = text_filters[field]
@@ -107,7 +112,7 @@ class BrowseMixin:
             # точная дата 2026-05-09 или часть даты/времени
             if len(value) == 10 and value[4] == "-" and value[7] == "-":
                 return " AND p.дата::date = %s", [value]
-            return " AND CAST(p.дата AS TEXT) ILIKE %s", [like_value]
+            return " AND CAST(p.дата AS TEXT) ILIKE %s ESCAPE '!'", [like_value]
 
         if field in NUMERIC_FILTERS:
             cond, caster = NUMERIC_FILTERS[field]
@@ -164,7 +169,12 @@ class BrowseMixin:
             messagebox.showerror("Триграммный поиск", PG_TRGM_MISSING)
             return
         threshold = self.get_similarity_threshold()
-        params = [text.lower(), f"%{text}%", threshold, self.get_limit()]
+        try:
+            like_term = literal_contains(text)
+        except ValueError:
+            messagebox.showerror("Поиск", "Максимальная длина запроса — 256 символов.")
+            return
+        params = [text.lower(), like_term, threshold, self.get_limit()]
         self.execute_and_display(sql.TRIGRAM_SEARCH, params,
                                  title=f"Триграммный поиск: {text} | порог {threshold}",
                                  status="Триграммный поиск")

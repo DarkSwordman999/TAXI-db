@@ -13,15 +13,15 @@
 BEGIN;
 
 \echo '=== ДО DELETE ==='
-SELECT код, taxi_id FROM ВОДИТЕЛИ WHERE код = :driver_id;
-SELECT COUNT(*) AS поездок_водителя FROM ПОЕЗДКИ WHERE водитель = :driver_id;
+SELECT код, taxi_id FROM ВОДИТЕЛИ WHERE код = :'driver_id'::integer;
+SELECT COUNT(*) AS поездок_водителя FROM ПОЕЗДКИ WHERE водитель = :'driver_id'::integer;
 
-DELETE FROM ПОЕЗДКИ WHERE водитель = :driver_id;
-DELETE FROM ВОДИТЕЛИ WHERE код = :driver_id;
+DELETE FROM ПОЕЗДКИ WHERE водитель = :'driver_id'::integer;
+DELETE FROM ВОДИТЕЛИ WHERE код = :'driver_id'::integer;
 
 \echo '=== ПОСЛЕ DELETE ==='
-SELECT код, taxi_id FROM ВОДИТЕЛИ WHERE код = :driver_id;
-SELECT COUNT(*) AS поездок_водителя FROM ПОЕЗДКИ WHERE водитель = :driver_id;
+SELECT код, taxi_id FROM ВОДИТЕЛИ WHERE код = :'driver_id'::integer;
+SELECT COUNT(*) AS поездок_водителя FROM ПОЕЗДКИ WHERE водитель = :'driver_id'::integer;
 
 -- Демонстрация: изменения откатываются, чтобы повторный запуск
 -- не портил базу. Чтобы сохранить их, замените ROLLBACK на COMMIT.
